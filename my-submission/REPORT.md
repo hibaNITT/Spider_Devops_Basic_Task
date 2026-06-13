@@ -53,3 +53,6 @@ These are the things that gave me trouble. I fixed them like this.
   - My fix: I forced the `read` to use the real terminal with `< /dev/tty`. Then the user can type.
 
 ---
+
+### Thank you spider team for the task and a great learning journey!!!
+
