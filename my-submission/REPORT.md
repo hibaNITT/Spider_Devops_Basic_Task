@@ -1,45 +1,55 @@
-# Security Audit Report: Project Vault Sweep
+# My Report — Vault Sweep
 
-## 1. Dangerous Code Patterns (What We Flagged and Why)
+Honestly when I looked at the scripts I was scared of the commands 😭..
 
-During the security audit of the monorepo, I set up our script to scan for three specific types of red flags in `.sh` files. Here is what we hunted down and why they are dangerous:
+## 1. Dangerous things I looked for
 
-* **Destructive Commands (`rm -rf`, `mkfs`, `shutdown`, `reboot`):**
-    * *Why:* Commands like `rm -rf /` or `mkfs` can completely erase the entire hard drive or delete critical system files instantly. Unauthorized shutdown or reboot commands can crash the server and take our application offline.
-* **Suspicious Piped Downloads (`curl` or `wget` piped into `sh` or `bash`):**
-    * *Why:* When a script uses `curl` or `wget` to download something from the internet and immediately runs it through a shell (`| bash`), it is incredibly risky. It executes unreviewed code directly on our server, which is exactly how backdoors or malware get installed.
-* **Insecure Permissions (World-Writable Files):**
-    * *Why:* A file with world-writable permissions (like `chmod 777`) means absolutely any user or guest process on the machine can edit it. A hacker could easily append malicious code to a world-writable script and wait for the system to run it.
+- Destroy commands like `rm -rf`, `mkfs`, `shutdown`, `reboot`.
+- I think these can delete files or stop the computer.
+- `rm -rf /` means delete everything.
 
----
+- Download and run from the internet (`curl` or `wget` piped to `sh` or `bash`).
+- This means the script grabs code from the web and runs it right away. It can hide bad code.
 
-## 2. Environment File Audit (Why Specific Lines Were Rejected)
-
-When cleaning up our configuration files, the script evaluated each line of the `.env` files against strict security rules. Here is a breakdown of why certain lines were thrown out:
-
-* **`PASSWORD=secret123` and `TOKEN=abc` (Forbidden Keys):**
-    * *Reason:* High-security secrets like passwords, tokens, and api secrets must never be hardcoded into configuration files inside a monorepo where developers might accidentally commit them.
-* **`KEY = value` (Spaces Around Equal Sign):**
-    * *Reason:* In basic environment configurations, spaces around the `=` sign break standard parsers. It must be strictly written as `KEY=value` with no gaps.
-* **`SERVER-NAME=x` (Invalid Characters in Key):**
-    * *Reason:* Environment keys are only allowed to use uppercase letters, numbers, and underscores (`[A-Z0-9_]`). Hyphens (`-`) are illegal characters for variable names.
-* **`USER="admin"` (Unnecessary Quotes):**
-    * *Reason:* The values do not need to be wrapped in double or single quotes. The configuration parser reads the raw characters directly, so we treat unnecessary surrounding quotes as bad syntax.
-* **`export PATH=$PATH:/tmp` (System Variable Modification):**
-    * *Reason:* Environment files are meant for simple app settings. Any line attempting to modify core system paths like `PATH` is highly dangerous and shouldn't be allowed.
+- Files anyone can change (world-writable, like `chmod 777`).
+- If a file is writable by everyone, bad people or programs can edit it. Then the system might run the bad version.
 
 ---
 
-## 3. Technical Hurdles & Solutions
+## 2. Why I removed some lines from `.env` files
 
-Building this script came with a few tricky problems, but I managed to solve each of them through careful troubleshooting:
+- Secrets in plain text (`PASSWORD=secret123`, `TOKEN=abc`).
+  - I removed these. Secrets should not live in files that get shared. They should be hidden.
 
-* **Hurdle 1: The Infinite `.sanitized` File Loop**
-    * *The Problem:* Originally, the script looked for any file starting with `.env*`. When it ran, it cleaned `.env` and created `.env.sanitized`. But on the next loop iteration, the script saw `.env.sanitized`, cleaned it *again*, and created `.env.sanitized.sanitized`. This caused an endless loop of file generation.
-    * *The Solution:* I fixed the `find` command by adding an explicit rule telling it to ignore anything ending in `.sanitized` using `! -name "*.sanitized"`.
-* **Hurdle 2: Git Bash vs. Linux File Permissions**
-    * *The Problem:* When testing on Windows Git Bash, the system reads permissions differently than true Linux. Checking just the 9th character (`w`) for world-write access was failing because Git Bash doesn't map NTFS permissions exactly to POSIX layout strings.
-    * *The Solution:* I updated the permission check to pull both the letters (`%A`) and the numeric octal code (`%a`). By adding a pattern check for both, the script successfully flags insecure permissions on any platform.
-* **Hurdle 3: Prompt Freezing inside a Loop**
-    * *The Problem:* When trying to ask the user `Fix it? (y/n)` inside the file reading loop, the script would break. This happened because the script was reading the file itself as the computer's input stream, so it skipped the user's keyboard.
-    * *The Solution:* I fixed this by forcing the `read` command to look directly at the actual user terminal screen using the command `< /dev/tty`. This pauses the script and lets the user type their choice perfectly.
+- Spaces around equals (`KEY = value`).
+  - Parsers can get confused. Better to write `KEY=value`. I think this is cleaner.
+
+- Bad characters in keys (`SERVER-NAME=x`).
+  - Keys should use letters, numbers, and underscores.
+
+- Unneeded quotes (`USER="admin"`).
+  - Quotes are not needed for these simple values. They make parsing harder.
+
+- Changing system paths (`export PATH=$PATH:/tmp`).
+  - That changes how the whole computer finds programs. I removed these lines because it felt unsafe.
+
+---
+
+## 3. Problems I had and how I fixed them
+
+These are the things that gave me trouble. I fixed them like this.
+
+- Problem: The script kept making `.sanitized` files again and again.
+  - What happened: The script cleaned `.env` and wrote `.env.sanitized`. Then it saw `.env.sanitized` and cleaned it again. It never stopped.
+
+  - My fix: I told the `find` command to ignore files that end with `.sanitized`. That stopped the loop.
+
+- Problem: Permissions looked different on Windows Git Bash.
+  - What happened: The test for world-write permission failed on Git Bash. The letters did not match.
+  - My fix: I checked both the letters and the numeric code. Then it worked more often.
+
+- Problem: Asking the user inside a loop froze the prompt.
+  - What happened: The script read the files and used them as input. So when it asked for `y/n`, it skipped my keyboard.
+  - My fix: I forced the `read` to use the real terminal with `< /dev/tty`. Then the user can type.
+
+---
