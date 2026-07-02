@@ -1,0 +1,15 @@
+[2026-06-13 20:04:06] [WARN] spider-inductions-2026/devops_test_sandbox/danger_pipe.sh  contains suspicious download pipe
+[2026-06-13 20:04:06] [WARN] spider-inductions-2026/devops_test_sandbox/danger_rm.sh  contains destructive command
+[2026-06-13 20:04:07] [WARN] spider-inductions-2026/Task1/scripts/backup.sh  contains destructive command
+[2026-06-13 20:04:07] [WARN] spider-inductions-2026/Task1/scripts/cleanup.sh  contains destructive command
+[2026-06-13 20:04:07] [WARN] spider-inductions-2026/Task1/scripts/deploy.sh  contains destructive command
+[2026-06-13 20:04:07] [WARN] spider-inductions-2026/Task1/scripts/init.sh  contains suspicious download pipe
+[2026-06-13 20:04:08] [WARN] spider-inductions-2026/vault_sweep.sh  contains destructive command
+[2026-06-13 20:04:08] [WARN] spider-inductions-2026/vault_sweep.sh  contains suspicious download pipe
+[2026-06-13 20:04:09] [INFO] spider-inductions-2026/devops_test_sandbox/.env  Valid: 3, Invalid: 6
+[2026-06-13 20:04:09] [SKIP] spider-inductions-2026/devops_test_sandbox/.env  Rejected: PASSWORD=secret123,TOKEN=abc
+[2026-06-13 20:04:09] [INFO] spider-inductions-2026/devops_test_sandbox/.env.sanitized  Valid: 3, Invalid: 0
+[2026-06-13 20:04:10] [INFO] spider-inductions-2026/devops_test_sandbox/.env.sanitized.sanitized  Valid: 3, Invalid: 0
+[2026-06-13 20:04:12] [INFO] spider-inductions-2026/Task1/config/.env  Valid: 10, Invalid: 7
+[2026-06-13 20:04:12] [SKIP] spider-inductions-2026/Task1/config/.env  Rejected: TOKEN="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyIjoiYWRtaW4ifQ.fake"
+[2026-06-13 20:04:14] [INFO] spider-inductions-2026/Task1/config/.env.example  Valid: 9, Invalid: 5
